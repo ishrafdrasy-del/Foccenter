@@ -1,0 +1,53 @@
+
+name: Build Foccenter APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unpack Foccenter project
+        run: |
+          unzip -o Foccenter-project.zip -d .
+          ls -la
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        run: gradle assembleDebug --no-daemon --console=plain
+
+      - name: Prepare APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk Foccenter.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Foccenter-APK
+          path: Foccenter.apk
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Foccenter v${{ github.run_number }}
+          files: Foccenter.apk
